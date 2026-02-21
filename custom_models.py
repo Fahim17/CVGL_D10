@@ -690,11 +690,11 @@ class Blip2_model(nn.Module):
         #----------------------Custom lavis lib--------------------------
         btch_size = img1.shape[0]
         captions = ['null' for i in range(btch_size)]
-        qformer_inputs = {"image": img1, "text_input": captions, "image2": img2}
+        qformer_inputs = {"image": img1, "text_input": captions}
 
-        # Always extract projected embeddings so the external criterion can be used
-        qformer_output, qformer_output2 = self.ref.extract_features(qformer_inputs, mode="image")
-        return qformer_output.image_embeds_proj, qformer_output2.image_embeds_proj
+        # Reference stream: extract projected embeddings via QFormer
+        qformer_output = self.ref.extract_features(qformer_inputs, mode="image")
+        return qformer_output.image_embeds_proj
 
 
     def forward(self, q, r, t, isTrain = True, isQuery = True):
@@ -710,64 +710,16 @@ class Blip2_model(nn.Module):
 
         # x_qf_output = self.get_qformer_embeddings5(sat_img = r, gnd_img = q, isTrain=isTrain) 
 
-        xr, xq = self.get_qformer_embeddings6(img1 = r, txt = t, img2 = q, isTrain=isTrain) #[32, 32, 768]
+        # Query stream: dedicated visual encoder for ground/query images
+        xq = self.get_vision_embeddings(imgs=q)  # [B, 257, 1408]
+        xq = self.emblnc_train(xq)  # project to [B, 257, 256]
+        xq = xq.mean(dim=1)  # [B, 256]
 
+        # Reference stream: QFormer for satellite/reference images
+        xr = self.get_qformer_embeddings6(img1=r, txt=t, img2=q, isTrain=isTrain)  # [B, 32, 256]
+        xr = xr.mean(dim=1)  # [B, 256]
 
-
-        # xst = self.resnetStdnt(img1=q, img2=r)
-        # if not isTrain:
-        #     xq = self.emblnc_test(xq)
-        #     xq = xq[:, 0, :]
-        #     xr = xr[:, 0, :]
-
-
-            # x_sat_gnd = self.emblnc_test(x_sat_gnd)
-            # x_gnd_sat = self.emblnc_test(x_gnd_sat)
-
-            # x_sat_gnd = x_sat_gnd[:, 0, :]
-            # x_gnd_sat = x_gnd_sat[:, 0, :]
-
-        if (hypm.lang_with=='sat'):
-            # xlt = xr[:, 0, :]
-            # xlt = xr.mean(dim=1)
-            # xlt = torch.cat([xq.mean(dim=1), xr.mean(dim=1)], dim=1)
-            # xlt = self.emblnc(xq, xr)
-            # xlt = self.seqlayers(xlt)
-
-            # xq = xq[:, 0, :]
-            # xr = xr[:, 0, :]
-
-            # xq = xq.mean(dim=1)
-            # xr = xr.mean(dim=1)
-            # sinxcosx = sinxcosx.mean(dim=1)
-
-            # xlt = self.vis_txt_L1(xr)
-            # xlt = self.vis_txt_L2(xlt)
-            # xlt = self.vis_txt_L3(xlt)
-
-            # xq = self.vis_L1(xq)
-            # xq = self.vis_L2(xq)
-            # xq = self.vis_L3(xq)
-
-            # xq = x_qf_output['A']
-            # xr = x_qf_output['B']
-            
-            xq = xq.mean(dim=1)
-            xr = xr.mean(dim=1)
-
-            return xq, xr, -1,
-
-                
-        else:
-            # xr = self.vis_txt_L1(xr)
-            # xr = self.vis_txt_L2(xr)
-            # xr = self.vis_txt_L3(xr)
-
-            # xq = self.vis_L1(xq)
-            # xq = self.vis_L2(xq)
-            # xq = self.vis_L3(xq)
-
-            return xq, xr, -1
+        return xq, xr, -1
         
 
 
