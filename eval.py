@@ -258,37 +258,40 @@ def accuracy(query_features, reference_features, query_labels, topk=[1,5,10], tv
     reference_features = reference_features.cpu()
     query_labels = query_labels.cpu()
 
+    # Build label-to-reference-index mapping so labels don't need to be
+    # sequential or equal to row indices (fixes CVUSA non-sequential IDs).
+    query_labels_np = query_labels.numpy()
+    ref_labels_np = query_labels_np  # reference labels are the same ordered set
+    label2ref = {int(lbl): idx for idx, lbl in enumerate(ref_labels_np)}
+
     if N < 80000:
         query_features_norm = np.sqrt(np.sum((query_features**2).numpy(), axis=1, keepdims=True))
         reference_features_norm = np.sqrt(np.sum((reference_features ** 2).numpy(), axis=1, keepdims=True))
         similarity = np.matmul(query_features/query_features_norm, (reference_features/reference_features_norm).T)
         similarity = similarity.numpy()
-        # print(similarity.shape)
-        # save_tensor(var_name='similarity', var=similarity)
-        #----------------------------------------------------------------------
+
         for i in range(N):
-            # ranking = np.sum((similarity[i,:]>similarity[i,query_labels[i]])*1.)
-            ranking = np.sum((similarity[i,:]>similarity[i,i])*1.)
-            # print(ranking)
+            gt_ref_idx = label2ref[int(query_labels_np[i])]
+            ranking = np.sum((similarity[i,:] > similarity[i, gt_ref_idx])*1.)
 
             for j, k in enumerate(topk):
                 if ranking < k:
                     results[j] += 1.
-                # print(f'k: {k} == results: {results}')        
-                  
+
     else:
         # split the queries if the matrix is too large, e.g. VIGOR
         assert N % 4 == 0
         N_4 = N // 4
         for split in range(4):
             query_features_i = query_features[(split*N_4):((split+1)*N_4), :]
-            query_labels_i = query_labels[(split*N_4):((split+1)*N_4)]
+            query_labels_i = query_labels_np[(split*N_4):((split+1)*N_4)]
             query_features_norm = np.sqrt(np.sum(query_features_i ** 2, axis=1, keepdims=True))
             reference_features_norm = np.sqrt(np.sum(reference_features ** 2, axis=1, keepdims=True))
             similarity = np.matmul(query_features_i / query_features_norm,
                                    (reference_features / reference_features_norm).transpose())
             for i in range(query_features_i.shape[0]):
-                ranking = np.sum((similarity[i, :] > similarity[i, query_labels_i[i]])*1.)
+                gt_ref_idx = label2ref[int(query_labels_i[i])]
+                ranking = np.sum((similarity[i, :] > similarity[i, gt_ref_idx])*1.)
                 for j, k in enumerate(topk):
                     if ranking < k:
                         results[j] += 1.
