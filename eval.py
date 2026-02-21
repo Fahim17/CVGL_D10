@@ -247,6 +247,7 @@ def calculate_scores(query_features, reference_features, query_labels, reference
 
 def accuracy(query_features, reference_features, query_labels, topk=[1,5,10], tv_all_reference_features = None):
     """Computes the accuracy over the k top predictions for the specified values of k"""
+    topk = copy.deepcopy(topk)
     # print(f'query labels {query_labels}')
     ts = time.time()
     N = query_features.shape[0]
@@ -411,6 +412,7 @@ def calculate_scores2(query_features, reference_features, query_labels, referenc
 # This is from transgeo
 def accuracy2(query_features, reference_features, query_labels, topk=[1,5,10]):
     """Computes the accuracy over the k top predictions for the specified values of k"""
+    topk = copy.deepcopy(topk)
     query_features = query_features.cpu().numpy()
     reference_features = reference_features.cpu().numpy()
 
