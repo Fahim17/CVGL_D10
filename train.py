@@ -145,7 +145,7 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
     # r2 =  accuracy2(query_features=query_features, reference_features=reference_features, query_labels=labels, topk=[1, 5, 10])
     # print(f'Transgeo: {r2}')
 
-    r3 = compute_topk(query_features=query_features, reference_features=reference_features)
+    r3 = compute_topk(query_features=query_features, reference_features=reference_features, query_labels=labels)
     # r3 = compute_topk(query_features=stdnt_features, reference_features=reference_features)
     print(f'ChatGPT: {r3}')
     

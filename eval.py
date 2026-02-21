@@ -460,19 +460,27 @@ def accuracy2(query_features, reference_features, query_labels, topk=[1,5,10]):
 
 
 # this is from chatGPT
-def compute_topk(query_features, reference_features, topk=(1, 5, 10)):
+def compute_topk(query_features, reference_features, query_labels=None, topk=(1, 5, 10)):
     # Normalize features before computing similarity
     query_features = F.normalize(query_features, dim=-1)
     reference_features = F.normalize(reference_features, dim=-1)
 
     similarity = torch.matmul(query_features, reference_features.T)
 
-    correct = torch.arange(similarity.size(0)).to(hypm.device)   
+    if query_labels is not None:
+        # Build label-to-reference-index mapping (handles non-sequential IDs)
+        query_labels_np = query_labels.cpu().numpy()
+        label2ref = {int(lbl): idx for idx, lbl in enumerate(query_labels_np)}
+        correct = torch.tensor([label2ref[int(lbl)] for lbl in query_labels_np],
+                               dtype=torch.long, device=similarity.device)
+    else:
+        correct = torch.arange(similarity.size(0), device=similarity.device)
+
     _, indices = similarity.topk(max(topk), dim=1, largest=True)
 
     topk_results = {}
     for k in topk:
         match = (indices[:, :k] == correct.unsqueeze(1)).any(dim=1)
         topk_results[f"Top-{k}"] = match.float().mean().item()
-    
+
     return topk_results
