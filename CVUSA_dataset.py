@@ -26,7 +26,7 @@ class CVUSA_dataset_cropped(Dataset):
         self.tokenizer = AutoTokenizer.from_pretrained(hypm.t_pretrain_weight)
         self.processor = AutoProcessor.from_pretrained(hypm.v_pretrain_weight)
 
-        # if self.is_train:
+        # Note: CVUSA CSV column order is [sat, street] — opposite of CVACT/VIGOR/GAMa
         self.sat_images = df.iloc[:, 0].values
         self.str_images = df.iloc[:, 1].values
         self.index = df.index.values
