@@ -217,7 +217,7 @@ def main():
     # print(f"Device: {device}")
 
 
-    train_loader = DataLoader(train_ds, batch_size=hypm.batch_size, shuffle=False, num_workers=hypm.num_workers)
+    train_loader = DataLoader(train_ds, batch_size=hypm.batch_size, shuffle=True, num_workers=hypm.num_workers)
     val_loader = DataLoader(val_ds, batch_size=hypm.batch_size, shuffle=False, num_workers=hypm.num_workers)
     # val_loader_ref = DataLoader(val_ref, batch_size=hypm.batch_size, shuffle=False)
 
