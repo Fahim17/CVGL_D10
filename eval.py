@@ -333,29 +333,32 @@ def calculate_scores2(query_features, reference_features, query_labels, referenc
     topk = copy.deepcopy(ranks)
     Q = len(query_features)
     R = len(reference_features)
-    
+
     steps = Q // step_size + 1
-    
-    
+
+
     query_labels_np = query_labels.cpu().numpy()
     reference_labels_np = reference_labels.cpu().numpy()
-    
+
     ref2index = dict()
     for i, idx in enumerate(reference_labels_np):
         ref2index[idx] = i
-    
-    
+
+    # Normalize features before computing similarity
+    query_features = F.normalize(query_features, dim=-1)
+    reference_features = F.normalize(reference_features, dim=-1)
+
     similarity = []
 
-    
+
     for i in range(steps):
-        
+
         start = step_size * i
-        
+
         end = start + step_size
-          
+
         sim_tmp = query_features[start:end] @ reference_features.T
-        
+
         similarity.append(sim_tmp.cpu())
      
     # matrix Q x R
@@ -456,6 +459,9 @@ def accuracy2(query_features, reference_features, query_labels, topk=[1,5,10]):
 
 # this is from chatGPT
 def compute_topk(query_features, reference_features, topk=(1, 5, 10)):
+    # Normalize features before computing similarity
+    query_features = F.normalize(query_features, dim=-1)
+    reference_features = F.normalize(reference_features, dim=-1)
 
     similarity = torch.matmul(query_features, reference_features.T)
 
