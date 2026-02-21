@@ -686,25 +686,15 @@ class Blip2_model(nn.Module):
         return qf_output
         
     
-    def get_qformer_embeddings6(self, img1, txt, img2, isTrain):     
+    def get_qformer_embeddings6(self, img1, txt, img2, isTrain):
         #----------------------Custom lavis lib--------------------------
-        # img2_embed = self.query(img2)
-        # img_inputs = self.processor(images=imgs,do_rescale=False, return_tensors="pt").to(hypm.device)
-        # inputs = img_inputs.pixel_values
-        # captions = list(txt)
         btch_size = img1.shape[0]
         captions = ['null' for i in range(btch_size)]
-        # img1 = img1.half().to(hypm.device)
         qformer_inputs = {"image": img1, "text_input": captions, "image2": img2}
-        
-        if isTrain:
-            qformer_output = self.ref(qformer_inputs)
-            return qformer_output
-        else:
-            qformer_output, qformer_output2 = self.ref.extract_features(qformer_inputs, mode="image")
-            return qformer_output.image_embeds_proj, qformer_output2.image_embeds_proj
 
-        # qformer_embeds = qformer_output.multimodal_embeds.mean(dim=1) 
+        # Always extract projected embeddings so the external criterion can be used
+        qformer_output, qformer_output2 = self.ref.extract_features(qformer_inputs, mode="image")
+        return qformer_output.image_embeds_proj, qformer_output2.image_embeds_proj
 
 
     def forward(self, q, r, t, isTrain = True, isQuery = True):
@@ -762,14 +752,8 @@ class Blip2_model(nn.Module):
             # xq = x_qf_output['A']
             # xr = x_qf_output['B']
             
-            if not isTrain:
-                xq = xq.mean(dim=1)
-                xr = xr.mean(dim=1)
-
-      
-# -----------------------------------------------------------
-
-     
+            xq = xq.mean(dim=1)
+            xr = xr.mean(dim=1)
 
             return xq, xr, -1,
 

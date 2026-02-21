@@ -190,9 +190,7 @@ def train(model, criterion, optimizer, train_loader, num_epochs=10, dev='cpu'):
             # print(txt)
             with autocast(device_type='cuda', enabled=hypm.use_mixed_precision):
                 anchor_embedding, positive_embedding, stdnt_embedding = model(q = anchor, r = positive, t = txt, isTrain = True, isQuery = True)
-                # loss  = criterion(anchor_embedding, positive_embedding)
-                # loss  = ITC_ITM_criterion(gnd_feat = anchor_embedding, sat_feat = positive_embedding)
-                loss = positive_embedding.loss
+                loss = criterion(anchor_embedding, positive_embedding)
 
             # anchor_embedding, blip2_loss, stdnt_embedding = model(q = anchor, r = positive, t = txt, isTrain = True, isQuery = True)
 
