@@ -247,6 +247,7 @@ def calculate_scores(query_features, reference_features, query_labels, reference
 
 def accuracy(query_features, reference_features, query_labels, topk=[1,5,10], tv_all_reference_features = None):
     """Computes the accuracy over the k top predictions for the specified values of k"""
+    topk = copy.deepcopy(topk)
     # print(f'query labels {query_labels}')
     ts = time.time()
     N = query_features.shape[0]
@@ -258,37 +259,40 @@ def accuracy(query_features, reference_features, query_labels, topk=[1,5,10], tv
     reference_features = reference_features.cpu()
     query_labels = query_labels.cpu()
 
+    # Build label-to-reference-index mapping so labels don't need to be
+    # sequential or equal to row indices (fixes CVUSA non-sequential IDs).
+    query_labels_np = query_labels.numpy()
+    ref_labels_np = query_labels_np  # reference labels are the same ordered set
+    label2ref = {int(lbl): idx for idx, lbl in enumerate(ref_labels_np)}
+
     if N < 80000:
         query_features_norm = np.sqrt(np.sum((query_features**2).numpy(), axis=1, keepdims=True))
         reference_features_norm = np.sqrt(np.sum((reference_features ** 2).numpy(), axis=1, keepdims=True))
         similarity = np.matmul(query_features/query_features_norm, (reference_features/reference_features_norm).T)
         similarity = similarity.numpy()
-        # print(similarity.shape)
-        # save_tensor(var_name='similarity', var=similarity)
-        #----------------------------------------------------------------------
+
         for i in range(N):
-            # ranking = np.sum((similarity[i,:]>similarity[i,query_labels[i]])*1.)
-            ranking = np.sum((similarity[i,:]>similarity[i,i])*1.)
-            # print(ranking)
+            gt_ref_idx = label2ref[int(query_labels_np[i])]
+            ranking = np.sum((similarity[i,:] > similarity[i, gt_ref_idx])*1.)
 
             for j, k in enumerate(topk):
                 if ranking < k:
                     results[j] += 1.
-                # print(f'k: {k} == results: {results}')        
-                  
+
     else:
         # split the queries if the matrix is too large, e.g. VIGOR
         assert N % 4 == 0
         N_4 = N // 4
         for split in range(4):
             query_features_i = query_features[(split*N_4):((split+1)*N_4), :]
-            query_labels_i = query_labels[(split*N_4):((split+1)*N_4)]
+            query_labels_i = query_labels_np[(split*N_4):((split+1)*N_4)]
             query_features_norm = np.sqrt(np.sum(query_features_i ** 2, axis=1, keepdims=True))
             reference_features_norm = np.sqrt(np.sum(reference_features ** 2, axis=1, keepdims=True))
             similarity = np.matmul(query_features_i / query_features_norm,
                                    (reference_features / reference_features_norm).transpose())
             for i in range(query_features_i.shape[0]):
-                ranking = np.sum((similarity[i, :] > similarity[i, query_labels_i[i]])*1.)
+                gt_ref_idx = label2ref[int(query_labels_i[i])]
+                ranking = np.sum((similarity[i, :] > similarity[i, gt_ref_idx])*1.)
                 for j, k in enumerate(topk):
                     if ranking < k:
                         results[j] += 1.
@@ -330,29 +334,32 @@ def calculate_scores2(query_features, reference_features, query_labels, referenc
     topk = copy.deepcopy(ranks)
     Q = len(query_features)
     R = len(reference_features)
-    
+
     steps = Q // step_size + 1
-    
-    
+
+
     query_labels_np = query_labels.cpu().numpy()
     reference_labels_np = reference_labels.cpu().numpy()
-    
+
     ref2index = dict()
     for i, idx in enumerate(reference_labels_np):
         ref2index[idx] = i
-    
-    
+
+    # Normalize features before computing similarity
+    query_features = F.normalize(query_features, dim=-1)
+    reference_features = F.normalize(reference_features, dim=-1)
+
     similarity = []
 
-    
+
     for i in range(steps):
-        
+
         start = step_size * i
-        
+
         end = start + step_size
-          
+
         sim_tmp = query_features[start:end] @ reference_features.T
-        
+
         similarity.append(sim_tmp.cpu())
      
     # matrix Q x R
@@ -405,6 +412,7 @@ def calculate_scores2(query_features, reference_features, query_labels, referenc
 # This is from transgeo
 def accuracy2(query_features, reference_features, query_labels, topk=[1,5,10]):
     """Computes the accuracy over the k top predictions for the specified values of k"""
+    topk = copy.deepcopy(topk)
     query_features = query_features.cpu().numpy()
     reference_features = reference_features.cpu().numpy()
 
@@ -452,16 +460,27 @@ def accuracy2(query_features, reference_features, query_labels, topk=[1,5,10]):
 
 
 # this is from chatGPT
-def compute_topk(query_features, reference_features, topk=(1, 5, 10)):
+def compute_topk(query_features, reference_features, query_labels=None, topk=(1, 5, 10)):
+    # Normalize features before computing similarity
+    query_features = F.normalize(query_features, dim=-1)
+    reference_features = F.normalize(reference_features, dim=-1)
 
     similarity = torch.matmul(query_features, reference_features.T)
 
-    correct = torch.arange(similarity.size(0)).to(hypm.device)   
+    if query_labels is not None:
+        # Build label-to-reference-index mapping (handles non-sequential IDs)
+        query_labels_np = query_labels.cpu().numpy()
+        label2ref = {int(lbl): idx for idx, lbl in enumerate(query_labels_np)}
+        correct = torch.tensor([label2ref[int(lbl)] for lbl in query_labels_np],
+                               dtype=torch.long, device=similarity.device)
+    else:
+        correct = torch.arange(similarity.size(0), device=similarity.device)
+
     _, indices = similarity.topk(max(topk), dim=1, largest=True)
 
     topk_results = {}
     for k in topk:
         match = (indices[:, :k] == correct.unsqueeze(1)).any(dim=1)
         topk_results[f"Top-{k}"] = match.float().mean().item()
-    
+
     return topk_results

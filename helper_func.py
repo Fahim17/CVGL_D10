@@ -101,7 +101,8 @@ def idsToDist(id_a, id_b, ll_csv):
     # latlong_a = (ll_csv['lat'][id_a], ll_csv['long'][id_a])
     # latlong_b = (ll_csv['lat'][id_b], ll_csv['long'][id_b])
     # dist_ab = haversine(latlong_a, latlong_b)
-    data_path = '/data/Research/Dataset/CVUSA_Cropped/CVUSA'
+    from attributes import Configuration as hypm
+    data_path = hypm.data_paths["CVUSA"]
     test_data = pd.read_csv(f'{data_path}/splits/val-19zl.csv', header=None)
     tv_all_data = pd.read_csv(f"{data_path}/split_locations/tv_all.csv", header=None)
 
