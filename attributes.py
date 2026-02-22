@@ -1,5 +1,8 @@
+import os
 import torch
 from helper_func import get_rand_id
+
+_PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 
 # openai/clip-vit-base-patch32
 # openai/clip-vit-large-patch14
@@ -44,8 +47,17 @@ class Configuration:
     eval_percentage = 0.1
 
     # Data
+    data_root = os.path.join(_PROJECT_ROOT, 'datasets')
     dataset_nm = "GAMa" #CVUSA or #CVACT or #VIGOR or #GAMa or #OSV500k or #VIGOR_drone
     eval_db = "GAMa"
+    data_paths = {
+        "CVUSA":       os.path.join(data_root, 'CVUSA'),
+        "CVACT":       os.path.join(data_root, 'CVACT'),
+        "VIGOR":       os.path.join(data_root, 'VIGOR'),
+        "GAMa":        os.path.join(data_root, 'GAMa'),
+        "OSV500k":     os.path.join(data_root, 'OSV500k'),
+        "VIGOR_drone": os.path.join(data_root, 'VIGOR_drone'),
+    }
     lang = 'T1' # T1, T2 or T3
     use_neg_text = False
     thr_deg = 30

@@ -50,9 +50,7 @@ gama_pre_t_weight = 70756281
 #--------------------------------CVUSA------------------------------------------
 
 if(hypm.dataset_nm=="CVUSA"):
-    # data_path = '/media/fahimul/2B721C03261BDC8D/Research/datasets/CVUSA' #don't include the / at the end
-    # data_path = '/home/fa947945/datasets/CVUSA_Cropped/CVUSA' #don't include the / at the end
-    data_path = '/data/Research/Dataset/CVUSA_Cropped/CVUSA' #don't include the / at the end
+    data_path = hypm.data_paths["CVUSA"]
 
     if(hypm.use_polar_map):
         train_data= pd.read_csv(f'{data_path}/splits/train-19zl_polar.csv', header=None)
@@ -95,7 +93,7 @@ if(hypm.dataset_nm=="CVUSA"):
 
 #--------------------------------CVACT------------------------------------------
 elif(hypm.dataset_nm=="CVACT"):
-    data_path = '/home/fahimul/Documents/Research/Dataset/CVACT/ANU_data_small' #don't include the / at the end
+    data_path = hypm.data_paths["CVACT"]
 
     train_data= pd.read_csv(f'{data_path}/splits/CVACT_sm_train.csv')
     val_data= pd.read_csv(f'{data_path}/splits/CVACT_sm_val.csv')
@@ -109,7 +107,7 @@ elif(hypm.dataset_nm=="CVACT"):
 
 #--------------------------------VIGOR------------------------------------------
 elif(hypm.dataset_nm=="VIGOR"):
-    data_path = '/home/fahimul/Documents/Research/Dataset/VIGOR' #don't include the / at the end
+    data_path = hypm.data_paths["VIGOR"]
 
     train_data= pd.read_csv(f'{data_path}/splits/VIGOR_train.csv')
     val_data= pd.read_csv(f'{data_path}/splits/VIGOR_test.csv')
@@ -123,7 +121,7 @@ elif(hypm.dataset_nm=="VIGOR"):
 
 #--------------------------------GAMa------------------------------------------
 elif(hypm.dataset_nm=="GAMa"):
-    data_path = '/home/fahimul/Documents/Research/Dataset/GAMa' #don't include the / at the end
+    data_path = hypm.data_paths["GAMa"]
 
     train_data= pd.read_csv(f'{data_path}/split/gama_train.csv')
     val_data= pd.read_csv(f'{data_path}/split/gama_test.csv')
@@ -135,7 +133,7 @@ elif(hypm.dataset_nm=="GAMa"):
 
 #--------------------------------OSV500k------------------------------------------
 elif(hypm.dataset_nm=="OSV500k"):
-    data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end
+    data_path = hypm.data_paths["OSV500k"]
 
     train_data = pd.read_csv(f'{data_path}/train.csv')
     train_data = train_data.sample(frac=0.15, random_state=42).reset_index(drop=True)
@@ -175,7 +173,7 @@ elif(hypm.dataset_nm=="OSV500k"):
 
 #--------------------------------VIGOR_drone------------------------------------------
 elif(hypm.dataset_nm=="VIGOR_drone"):
-    data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+    data_path = hypm.data_paths["VIGOR_drone"]
 
     train_data= pd.read_csv(f'{data_path}/train.csv')
 

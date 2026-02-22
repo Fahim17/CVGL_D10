@@ -48,7 +48,7 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
 # **************************************************OG****************************************************************************
     if(hypm.eval_db=="CVUSA"):
 #--------------------------------CVUSA------------------------------------------
-        data_path = '/data/Research/Dataset/CVUSA_Cropped/CVUSA' #don't include the / at the end
+        data_path = hypm.data_paths["CVUSA"]
 
 
         if(hypm.use_polar_map):
@@ -67,21 +67,21 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
         val_loader = DataLoader(val_ds, batch_size=hypm.batch_size, shuffle=False, num_workers=hypm.num_workers)
 #--------------------------------CVACT------------------------------------------
     elif(hypm.eval_db=="CVACT"):
-        data_path = '/home/fahimul/Documents/Research/Dataset/CVACT/ANU_data_small' #don't include the / at the end
+        data_path = hypm.data_paths["CVACT"]
 
         val_data= pd.read_csv(f'{data_path}/splits/CVACT_sm_val.csv')
         val_ds = CVACT_dataset_cropped(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
         val_loader = DataLoader(val_ds, batch_size=64, shuffle=False, num_workers=hypm.num_workers)
 #--------------------------------VIGOR------------------------------------------
     elif(hypm.eval_db=="VIGOR"):
-        data_path = '/home/fahimul/Documents/Research/Dataset/VIGOR' #don't include the / at the end
+        data_path = hypm.data_paths["VIGOR"]
 
         val_data= pd.read_csv(f'{data_path}/splits/VIGOR_test.csv')
         val_ds = VIGOR_dataset_cropped(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
         val_loader = DataLoader(val_ds, batch_size=64, shuffle=False, num_workers=hypm.num_workers)
 #--------------------------------GAMa------------------------------------------
     elif(hypm.eval_db=="GAMa"):
-        data_path = '/home/fahimul/Documents/Research/Dataset/GAMa' #don't include the / at the end
+        data_path = hypm.data_paths["GAMa"]
 
         val_data= pd.read_csv(f'{data_path}/split/gama_test.csv')
         val_ds = GAMa_dataset_cropped(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
@@ -92,7 +92,7 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
 
 #--------------------------------OSV500k------------------------------------------
     elif(hypm.dataset_nm=="OSV500k"):
-        data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end
+        data_path = hypm.data_paths["OSV500k"]
 
         val_data= pd.read_csv(f'{data_path}/test.csv')
         val_data = val_data.sample(frac=0.5, random_state=42).reset_index(drop=True)
@@ -104,7 +104,7 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
 
 #--------------------------------VIGOR_drone------------------------------------------
     elif(hypm.dataset_nm=="VIGOR_drone"):
-        data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+        data_path = hypm.data_paths["VIGOR_drone"]
 
         val_data= pd.read_csv(f'{data_path}/test.csv')
 
