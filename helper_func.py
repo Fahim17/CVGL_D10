@@ -266,3 +266,43 @@ def create_folders():
     for folder in folders:
         Path(folder).mkdir(parents=True, exist_ok=True)
  
+
+
+def retrieval_metrics(sat_emb, grd_emb, topk=[1,5,10]):
+    """
+    sat_emb : (B, D)
+    grd_emb : (B, D)
+    """
+
+    # normalize embeddings (recommended)
+    sat_emb = torch.nn.functional.normalize(sat_emb, dim=1)
+    grd_emb = torch.nn.functional.normalize(grd_emb, dim=1)
+
+    # similarity matrix (B x B)
+    sim = torch.matmul(grd_emb, sat_emb.T)
+
+    # sort similarities
+    rankings = torch.argsort(sim, dim=1, descending=True)
+
+    B = sat_emb.shape[0]
+
+    results = {}
+    correct_rows = {k: [] for k in topk}
+
+    for i in range(B):
+
+        rank_list = rankings[i]
+
+        # position of correct satellite image
+        pos = (rank_list == i).nonzero(as_tuple=True)[0].item()
+
+        for k in topk:
+            if pos < k:
+                correct_rows[k].append(i)
+
+    # compute recall
+    for k in topk:
+        results[f"R@{k}"] = len(correct_rows[k]) / B
+
+    return results, correct_rows
+

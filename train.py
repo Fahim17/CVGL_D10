@@ -9,7 +9,7 @@ from CVACT_dataset import CVACT_dataset_cropped
 from GAMa_dataset import GAMa_dataset_cropped
 from OSV500k_dataset import OSV500k
 from VIGOR_dataset import VIGOR_dataset_cropped
-from VIGOR_drone import VIGOR_Drone
+from VIGOR_drone import VIGOR_Drone, VIGOR_Drone_Gen
 from eval import accuracy2, calculate_scores2, compute_topk, predict, accuracy
 from torchvision import transforms
 from CVUSA_dataset import CVUSA_Dataset_Eval, CVUSA_dataset_cropped
@@ -91,11 +91,13 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
         print(f'\nNumber of Validation data: {val_data.shape[0]}')
 
 #--------------------------------OSV500k------------------------------------------
-    elif(hypm.dataset_nm=="OSV500k"):
+    elif(hypm.eval_db=="OSV500k"):
         data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end
 
-        val_data= pd.read_csv(f'{data_path}/test.csv')
-        val_data = val_data.sample(frac=0.5, random_state=42).reset_index(drop=True)
+        # val_data= pd.read_csv(f'{data_path}/test.csv')
+        val_data= pd.read_csv(f'{data_path}/test_5k.csv')
+        # val_data= pd.read_csv(f'{data_path}/split_countrywise/{hypm.osv_cntcode}/test.csv')
+        # val_data = val_data.sample(frac=0.5, random_state=42).reset_index(drop=True)
         # keep_upto = int(len(val_data) * 0.5)
         # val_data = val_data.iloc[:keep_upto]
         
@@ -103,16 +105,20 @@ def train_step_eval(step=-1, mdl=None, dev='cpu' ):
         val_loader = DataLoader(val_ds, batch_size=64, shuffle=False, num_workers=hypm.num_workers)
 
 #--------------------------------VIGOR_drone------------------------------------------
-    elif(hypm.dataset_nm=="VIGOR_drone"):
-        data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+    elif(hypm.eval_db=="VIGOR_drone"):
+        # data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+        data_path = '/home/fahimul/Documents/Research/Dataset/VIGOR' #don't include the / at the end
 
-        val_data= pd.read_csv(f'{data_path}/test.csv')
 
-        # keep last 20% of the data
-        keep_upto = int(len(val_data) * hypm.eval_percentage)
-        val_data = val_data.iloc[:keep_upto]
+        val_data= pd.read_csv(f'{data_path}/drone/VIGOR_test_v2.csv')
 
-        val_ds = VIGOR_Drone(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
+        # keep last hypm.eval_percentage % of the data
+        # keep_upto = int(len(val_data) * hypm.eval_percentage)
+        # val_data = val_data.iloc[:keep_upto]
+
+        # val_ds = VIGOR_Drone(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
+        val_ds = VIGOR_Drone_Gen(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
+
         val_loader = DataLoader(val_ds, batch_size=64, shuffle=False, num_workers=hypm.num_workers)
 
         #--------------------------------VIGOR_drone------------------------------------------
@@ -275,7 +281,7 @@ def train(model, criterion, optimizer, train_loader, num_epochs=10, dev='cpu'):
 
         # df_loss[epoch, "Loss"] = loss.cpu().detach().numpy()
 
-        if((epoch+1)%hypm.train_eval_per_epoch==0):
+        if hypm.train_eval_per_epoch and ((epoch+1) % hypm.train_eval_per_epoch == 0):
             train_step_eval(step=epoch, mdl=model, dev=dev)
             model.train()
         # ------------------------------------------------------------------

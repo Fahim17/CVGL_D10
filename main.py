@@ -17,9 +17,10 @@ from VIGOR_dataset import VIGOR_dataset_cropped
 from CVACT_dataset import CVACT_dataset_cropped
 from CVUSA_dataset import CVUSA_dataset_cropped, CVUSA_Dataset_Eval
 # from CVUSA_dataset import CVUSA_Dataset_Eval
-from VIGOR_drone import VIGOR_Drone
+from VIGOR_drone import VIGOR_Drone, VIGOR_Drone_Gen
 from custom_models import ResNet, CLIP_model, Blip2_model
 from losses import Contrastive_loss, SoftTripletBiLoss, InfoNCE, InfoNCE_2
+from measure_metadata import measure_efficiency_osv500k
 from models.clip_b32 import add_adapterQF
 from train import train
 from eval import calculate_scores2, predict, accuracy, calculate_scores, compute_threshold_accuracy
@@ -41,10 +42,15 @@ transform = transforms.Compose([
     #                      std=[0.229, 0.224, 0.225]),
 ])
 
+def maybe_sample_dataframe(df, frac):
+    if frac < 1.0:
+        return df.sample(frac=frac, random_state=42).reset_index(drop=True)
+    return df
+
 cvusa_pre_t_weight = 69746228 
 cvact_pre_t_weight = 70009299 
 vigor_pre_t_weight = 70230707 #70159992
-osc500k_pre_t_weight = 69929952 
+osc500k_pre_t_weight = 80131826 #73050931 # 69929952 # (73454633 for 40k train without saving weights)
 gama_pre_t_weight = 70756281
 
 #--------------------------------CVUSA------------------------------------------
@@ -103,6 +109,9 @@ elif(hypm.dataset_nm=="CVACT"):
     # train_data= pd.read_csv(f'{data_path}/splits/CVACT_sm_train_temp.csv')
     # val_data= pd.read_csv(f'{data_path}/splits/CVACT_sm_val_temp.csv')
 
+    train_data = maybe_sample_dataframe(train_data, hypm.train_percentage)
+    val_data = maybe_sample_dataframe(val_data, hypm.eval_percentage)
+
     #--------------------------------CVACT------------------------------------------
     train_ds = CVACT_dataset_cropped(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
     val_ds = CVACT_dataset_cropped(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
@@ -117,6 +126,9 @@ elif(hypm.dataset_nm=="VIGOR"):
     # train_data= pd.read_csv(f'{data_path}/splits/VIGOR_train_temp.csv')
     # val_data= pd.read_csv(f'{data_path}/splits/VIGOR_test_10.csv')
 
+    train_data = maybe_sample_dataframe(train_data, hypm.train_percentage)
+    val_data = maybe_sample_dataframe(val_data, hypm.eval_percentage)
+
     #--------------------------------VIGOR------------------------------------------
     train_ds = VIGOR_dataset_cropped(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
     val_ds = VIGOR_dataset_cropped(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
@@ -128,6 +140,8 @@ elif(hypm.dataset_nm=="GAMa"):
     train_data= pd.read_csv(f'{data_path}/split/gama_train.csv')
     val_data= pd.read_csv(f'{data_path}/split/gama_test.csv')
 
+    train_data = maybe_sample_dataframe(train_data, hypm.train_percentage)
+    val_data = maybe_sample_dataframe(val_data, hypm.eval_percentage)
 
     #--------------------------------GAMa------------------------------------------
     train_ds = GAMa_dataset_cropped(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
@@ -135,16 +149,28 @@ elif(hypm.dataset_nm=="GAMa"):
 
 #--------------------------------OSV500k------------------------------------------
 elif(hypm.dataset_nm=="OSV500k"):
-    data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end
+    data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end #OG
+    # data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k/split_countrywise/ar' #don't include the / at the end
+    
 
-    train_data = pd.read_csv(f'{data_path}/train.csv')
-    train_data = train_data.sample(frac=0.15, random_state=42).reset_index(drop=True)
+    # train_data = pd.read_csv(f'{data_path}/train.csv')
+    train_data = pd.read_csv(f'{data_path}/train_40k.csv')
+    # train_data = pd.read_csv(f'{data_path}/split_countrywise/{hypm.osv_cntcode}/train.csv')
+    # train_data = train_data.sample(frac=0.15, random_state=42).reset_index(drop=True) #frac=0.15
     
     # keep_upto = int(len(train_data) * 0.2)
     # train_data = train_data.iloc[:keep_upto]
 
-    val_data = pd.read_csv(f'{data_path}/test.csv')
-    val_data = val_data.sample(frac=0.5, random_state=42).reset_index(drop=True)
+    # val_data = pd.read_csv(f'{data_path}/test.csv')
+    val_data = pd.read_csv(f'{data_path}/test_5k.csv')
+
+    train_data = maybe_sample_dataframe(train_data, hypm.train_percentage)
+    val_data = maybe_sample_dataframe(val_data, hypm.eval_percentage)
+    # val_data = pd.read_csv(f'{data_path}/split_combine_countries/subset_1_countries.csv')
+    # val_data = pd.read_csv(f'/home/fahimul/Documents/Research/Proj_worldDataset/csv/combine_countries/subset_1_countries.csv')
+
+    # val_data = pd.read_csv(f'{data_path}/split_countrywise/{hypm.osv_cntcode}/test.csv')
+    # val_data = val_data.sample(frac=0.005, random_state=42).reset_index(drop=True) #frac=0.5
 
     # if(hypm.eval_db=="CVUSA"):
     #     data_path_val = '/data/Research/Dataset/CVUSA_Cropped/CVUSA' #don't include the / at the end
@@ -162,9 +188,18 @@ elif(hypm.dataset_nm=="OSV500k"):
     #     val_data = pd.read_csv(f'{data_path}/test.csv')
     #     val_data = val_data.sample(frac=0.5, random_state=42).reset_index(drop=True)
     
+    #-- For country-wise subset evaluation, filter the train and val dataframes to only include rows from the specified country code ---
+    
 
-
-
+    # CO     27750
+    # CL     24997
+    # US     21923
+    # CA     
+    # PE     16623
+    # RU     13783
+    # cntry = "BO"
+    # train_data = train_data[train_data["country"] == cntry].reset_index(drop=True)
+    # val_data = val_data[val_data["country"] == cntry].reset_index(drop=True)
 
 
 
@@ -175,30 +210,39 @@ elif(hypm.dataset_nm=="OSV500k"):
 
 #--------------------------------VIGOR_drone------------------------------------------
 elif(hypm.dataset_nm=="VIGOR_drone"):
-    data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+    # data_path = '/home/fahimul/Documents/Research/Dataset/University1651_vigor' #don't include the / at the end
+    data_path = '/home/fahimul/Documents/Research/Dataset/VIGOR' #don't include the / at the end
 
-    train_data= pd.read_csv(f'{data_path}/train.csv')
 
-    # keep last 20% of the data
-    keep_upto = int(len(train_data) * hypm.train_percentage)
-    train_data = train_data.iloc[:keep_upto]
+    train_data= pd.read_csv(f'{data_path}/drone/VIGOR_train_v2.csv')
 
-    val_data= pd.read_csv(f'{data_path}/test.csv')
+    # keep last hypm.train_percentage % of the data
+    # keep_upto = int(len(train_data) * hypm.train_percentage)
+    # train_data = train_data.iloc[:keep_upto]
 
-    # keep last 20% of the data
-    keep_upto = int(len(val_data) * hypm.eval_percentage)
-    val_data = val_data.iloc[:keep_upto]
+    val_data= pd.read_csv(f'{data_path}/drone/VIGOR_test_v2.csv')
+
+    train_data = maybe_sample_dataframe(train_data, hypm.train_percentage)
+    val_data = maybe_sample_dataframe(val_data, hypm.eval_percentage)
+
+    # keep last hypm.eval_percentage % of the data
+    # keep_upto = int(len(val_data) * hypm.eval_percentage)
+    # val_data = val_data.iloc[:keep_upto]
 
 
     #--------------------------------VIGOR_drone------------------------------------------
-    train_ds = VIGOR_Drone(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
-    val_ds = VIGOR_Drone(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
+    # train_ds = VIGOR_Drone(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
+    # val_ds = VIGOR_Drone(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)
+
+    train_ds = VIGOR_Drone_Gen(df = train_data, path=data_path, transform=transform, train=True, lang=hypm.lang)
+    val_ds = VIGOR_Drone_Gen(df = val_data, path=data_path, transform=transform, train=False, lang=hypm.lang)    
 
 else:
     raise Exception('Dataset not found!!!')
 
 def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    torch.backends.cudnn.benchmark = True
     embed_dim = 512
     lr = 0.000007
     batch_size = 32
@@ -217,8 +261,30 @@ def main():
     # print(f"Device: {device}")
 
 
-    train_loader = DataLoader(train_ds, batch_size=hypm.batch_size, shuffle=False, num_workers=hypm.num_workers)
-    val_loader = DataLoader(val_ds, batch_size=hypm.batch_size, shuffle=False, num_workers=hypm.num_workers)
+    if hypm.fast_mode:
+        hypm.train_eval_per_epoch = 0
+        hypm.epochs = min(hypm.epochs, 5)
+        hypm.batch_size = max(hypm.batch_size, 32)
+        print("Fast mode enabled: fewer epochs, larger batch, no intermediate eval")
+
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=hypm.batch_size,
+        shuffle=True,
+        num_workers=hypm.num_workers,
+        pin_memory=True,
+        prefetch_factor=2,
+        persistent_workers=(hypm.num_workers > 0)
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=hypm.batch_size,
+        shuffle=False,
+        num_workers=hypm.num_workers,
+        pin_memory=True,
+        prefetch_factor=2,
+        persistent_workers=(hypm.num_workers > 0)
+    )
     # val_loader_ref = DataLoader(val_ref, batch_size=hypm.batch_size, shuffle=False)
 
     # **********************************Only for CVUSA*****************************************
@@ -250,7 +316,7 @@ def main():
 
     # model = add_adapterQF(model)
 
-    model = torch.load(f'model_weights/71376167/model_tr.pth',  weights_only=False).to(hypm.device)
+    # model = torch.load(f'model_weights/71376167/model_tr.pth',  weights_only=False).to(hypm.device)
 
 
 
@@ -363,19 +429,38 @@ def main():
     #     if not key.startswith("__"):  # Exclude built-in attributes
     #         print(f"{key}: {value}")
     #         write_to_file(expID=hypm.expID, msg=f'{key}: ', content=f'{value}')
+        # --------------------------------------------------Measure Computation Time-----------------------------------------------
+    # results = measure_efficiency_osv500k(
+    #     model=model,
+    #     dataloader=val_loader,
+    #     device="cuda",
+    #     warmup_batches=10,
+    #     measure_batches=50,
+    # )
+
+    # for k, v in results.items():
+    #     print(f"{k}: {v:.4f}")
+
+        
+    # print(results)
+
+# --------------------------------------------------------------------------------------------------------------------------
     
     # ***************************************Training************************************************
-    write_to_file(expID=hypm.expID, msg=f'Hyperparameter info: ', content=datetime.now())
-    write_to_file(expID=hypm.expID, msg="Trainable Parameters: ", content=f'{trainable_params:,}\n')
-    write_to_file(expID=hypm.expID, msg="device ID: ", content=f'{hypm.cuda_set_device}\n')
+    if(hypm.test_only==False):
+        write_to_file(expID=hypm.expID, msg=f'Hyperparameter info: ', content=datetime.now())
+        write_to_file(expID=hypm.expID, msg="Trainable Parameters: ", content=f'{trainable_params:,}\n')
+        write_to_file(expID=hypm.expID, msg="device ID: ", content=f'{hypm.cuda_set_device}\n')
 
 
-    print("Training Start")
-    all_loses = train(model, criterion, optimizer, train_loader, num_epochs=hypm.epochs, dev=hypm.device)
-    df_loss = pd.DataFrame({'Loss': all_loses})
-    df_loss.to_csv(f'losses/losses_{hypm.expID}.csv')
+        print("Training Start")
+        all_loses = train(model, criterion, optimizer, train_loader, num_epochs=hypm.epochs, dev=hypm.device)
+        df_loss = pd.DataFrame({'Loss': all_loses})
+        df_loss.to_csv(f'losses/losses_{hypm.expID}.csv')
 
-    write_to_file(expID=hypm.expID, msg=f'End of training: ', content=datetime.now())
+        write_to_file(expID=hypm.expID, msg=f'End of training: ', content=datetime.now())
+    else:
+        print("Test only mode enabled: skipping training")
     # ***********************************************************************************************
 
 
@@ -386,7 +471,9 @@ def main():
     # print('TV_all Extract Features')
     # tv_query_features, tv_reference_features, labels = predict(model=model, dataloader=tv_all_loader, dev=hypm.device, isQuery=True)
      
-    
+    # torch.save(query_features, "pre_comp_weights/query_features_5k.pt")
+    # torch.save(reference_features, "pre_comp_weights/reference_features_5k.pt")
+
     # print(query_features.shape)
 
     print("Compute Scores:")
@@ -394,6 +481,8 @@ def main():
     # r1 =  calculate_scores2(query_features, reference_features, labels, labels, step_size=1000, ranks=[1, 5, 10])
     r1 =  accuracy(query_features=query_features, reference_features=reference_features, query_labels=labels, topk=[1, 5, 10])
     # r1 = compute_threshold_accuracy(angles=angle_preds, targ=angle_targ, threshold_deg=hypm.thr_deg)
+    # r5_country =  accuracy_with_country(query_features=query_features, reference_features=reference_features, query_labels=labels, topk=[1, 5, 10])
+    # print(r5_country)
 
 
     # latlong distance_calculation

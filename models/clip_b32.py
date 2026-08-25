@@ -393,6 +393,8 @@ def getBlip2Qformer():
                 modules_to_save=["classifier"],
             )
             # model.visual_encoder.add_adapter(adapter_name="lora_adapter", adapter_config=config_lora)
+            model.visual_encoder = get_peft_model(model.visual_encoder, config_lora)
+
 
         if(hypm.qf_adapter):
             config_lora_qf = LoraConfig(

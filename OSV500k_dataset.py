@@ -30,6 +30,7 @@ class OSV500k(Dataset):
         self.str_images = df.iloc[:, 13].values
         self.index = df.index.values
         self.data_csv["idx"] = self.data_csv.index
+        self.img_id = self.data_csv["id"].values
 
 
 
@@ -40,7 +41,7 @@ class OSV500k(Dataset):
         anchor_image_name = self.str_images[item]
         anchor_image_path = f"{self.path}/{anchor_image_name}"
         anchor_img = Image.open(anchor_image_path).convert('RGB')
-        anchor_text = -1
+        img_id = self.img_id[item]
 
         positive_image_name = self.sat_images[item]
         positive_image_path = f"{self.path}/{positive_image_name}"
@@ -77,6 +78,6 @@ class OSV500k(Dataset):
 
 
 
-        return anchor_img, positive_img, negative_img, anchor_text, -1, self.data_csv.idx[item]
+        return anchor_img, positive_img, negative_img, img_id, -1, self.data_csv.idx[item]
     
 

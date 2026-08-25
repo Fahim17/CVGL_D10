@@ -512,8 +512,8 @@ class Blip2_model(nn.Module):
         # self.lin_proj = EmbedBalancer(1024, hypm.embed_dim).to(device=hypm.device)
 
 
-        # # self.vis_model_gnd = getClipVisionModel()
-        # # self.vis_model_sat = getClipVisionModel()
+        # self.vis_model_gnd = getClipVisionModel()
+        # self.vis_model_sat = getClipVisionModel()
         
         # self.c_qformer = DualCrossQFormer(dim=qf_input_dim, 
         #                                   num_heads=qf_num_heads, 
@@ -667,23 +667,24 @@ class Blip2_model(nn.Module):
             return sat_gnd_qformer_output.multimodal_embeds, gnd_sat_qformer_output.multimodal_embeds
 
 
-    def get_qformer_embeddings5(self, sat_img, gnd_img, isTrain):
+    # def get_qformer_embeddings5(self, sat_img, gnd_img, isTrain):
         
-        gnd_vis_output = self.vis_model(gnd_img) 
-        sat_vis_output = self.vis_model(sat_img) 
+        # gnd_vis_output = self.vis_model(gnd_img) 
+        # sat_vis_output = self.vis_model(sat_img) 
 
         # gnd_vis_output = self.vis_model_gnd(gnd_img) 
         # sat_vis_output = self.vis_model_sat(sat_img) 
 
-        gnd_image_embeds = self.lin_proj(gnd_vis_output.last_hidden_state)
-        sat_image_embeds = self.lin_proj(sat_vis_output.last_hidden_state)
+        # gnd_image_embeds = self.lin_proj(gnd_vis_output.last_hidden_state)
+        # sat_image_embeds = self.lin_proj(sat_vis_output.last_hidden_state)
 
         # A == ground image
         # B == satellite image
 
-        qf_output = self.c_qformer(img_feats_A = gnd_image_embeds, img_feats_B = sat_image_embeds)
+        # qf_output = self.c_qformer(img_feats_A = gnd_image_embeds, img_feats_B = sat_image_embeds)
         
-        return qf_output
+        # return qf_output
+        # return gnd_vis_output, sat_vis_output 
         
     
     def get_qformer_embeddings6(self, img1, txt, img2, isTrain):     
@@ -701,8 +702,10 @@ class Blip2_model(nn.Module):
             qformer_output = self.ref(qformer_inputs)
             return qformer_output
         else:
+            # qformer_output, qformer_output2 = self.ref.extract_features(qformer_inputs, mode="image")
+            # return qformer_output.image_embeds_proj, qformer_output2.image_embeds_proj
             qformer_output, qformer_output2 = self.ref.extract_features(qformer_inputs, mode="image")
-            return qformer_output.image_embeds_proj, qformer_output2.image_embeds_proj
+            return qformer_output.image_embeds, qformer_output2.image_embeds
 
         # qformer_embeds = qformer_output.multimodal_embeds.mean(dim=1) 
 
@@ -718,7 +721,10 @@ class Blip2_model(nn.Module):
         # xr = self.get_qformer_embeddings3(img1 = r, txt = t, img2 = xq, isTrain=isTrain) #[32, 32, 768]
         # x_sat_gnd, x_gnd_sat = self.get_qformer_embeddings4(sat_img = r, txt = t, gnd_img = q, isTrain=isTrain) 
 
+        # x_qf_output = self.get_qformer_embeddings5(sat_img = r, gnd_img = q, isTrain=isTrain)
+
         # x_qf_output = self.get_qformer_embeddings5(sat_img = r, gnd_img = q, isTrain=isTrain) 
+
 
         xr, xq = self.get_qformer_embeddings6(img1 = r, txt = t, img2 = q, isTrain=isTrain) #[32, 32, 768]
 
@@ -762,9 +768,12 @@ class Blip2_model(nn.Module):
             # xq = x_qf_output['A']
             # xr = x_qf_output['B']
             
+            
             if not isTrain:
+
                 xq = xq.mean(dim=1)
                 xr = xr.mean(dim=1)
+
 
       
 # -----------------------------------------------------------

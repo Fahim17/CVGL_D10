@@ -1,4 +1,5 @@
 import math
+import pandas as pd
 import torch
 from tqdm import tqdm
 import time
@@ -6,11 +7,15 @@ import copy
 import numpy as np
 from torch.cuda.amp import autocast
 import torch.nn.functional as F
+from OSV500k_dataset import OSV500k
 from attributes import Configuration as hypm
 import os
 
-from helper_func import save_tensor, idsToDist
-
+from helper_func import retrieval_metrics, save_tensor, idsToDist, write_to_file
+from PIL import Image
+# from transformers import AutoProcessor, AutoModelForVision2Seq
+# from transformers import Qwen3VLForConditionalGeneration, AutoProcessor
+# import pycountry
 
 def predict(model, dataloader, verbose=True, dev=torch.device('cpu'), normalize_features=True, isQuery=True):
     
@@ -95,8 +100,16 @@ def predict(model, dataloader, verbose=True, dev=torch.device('cpu'), normalize_
         # angle_targs = torch.cat(angle_targ_list, dim=0)
         # stdnt_features = torch.cat(stdnt_feature_list, dim=0)
 
-    
-
+    # *************************Success/Fail case index retrieval***************************************
+        # metrics, correct_samples = retrieval_metrics(ref_features, query_features)
+        # # write_correct_retv_metrics(metrics, correct_samples)
+        # write_to_file(expID=hypm.expID, msg=f'Correct rows:: ', content='')
+        # write_to_file(expID=hypm.expID, msg=f'metrics: ', content=metrics)
+        # write_to_file(expID=hypm.expID, msg=f'Top1: ', content=correct_samples[1])
+        # write_to_file(expID=hypm.expID, msg=f'Top5: ', content=correct_samples[5])
+        # write_to_file(expID=hypm.expID, msg=f'Top10: ', content=correct_samples[10])
+    # *************************************************************************************************
+        
         # print(cps)
 
         ids_list = torch.cat(ids_list, dim=0).to(dev)
@@ -296,6 +309,150 @@ def accuracy(query_features, reference_features, query_labels, topk=[1,5,10], tv
     results = results/ query_features.shape[0] * 100.
     print('Percentage-top1:{}, top5:{}, top10:{}, top1%:{}, time:{}'.format(results[0], results[1], results[2], results[-1], time.time() - ts))
     return results
+
+
+
+# def accuracy_with_country(query_features, reference_features, topk=[1,5,10]):
+
+#     #--------------------------------------------------------------------------------------------------------------------------
+
+
+#     def country_to_alpha2(country_name: str):
+#         try:
+#             # Exact match
+#             country = pycountry.countries.lookup(country_name)
+#             return country.alpha_2
+#         except LookupError:
+#             # print(f'Country found None for {country_name}')
+#             if(country_name=='Turkey'):
+#                 return "TR"
+#             if(country_name=='Russia'):
+#                 return "RU"
+#             return None
+    
+
+#     def load_qwen_model(model_name="Qwen/Qwen3-VL-4B-Instruct"):
+
+#         model = Qwen3VLForConditionalGeneration.from_pretrained(
+#             "Qwen/Qwen3-VL-4B-Instruct", dtype="auto", device_map="auto"
+#         )
+#         processor = AutoProcessor.from_pretrained("Qwen/Qwen3-VL-4B-Instruct")
+
+#         return processor, model
+
+
+#     def predict_country(image_path, processor, model, max_new_tokens=50):
+
+        
+#         # Load image
+#         image = Image.open(image_path).convert("RGB")
+
+#         # Prompt engineering (important!)
+#         prompt = (
+#             "You are an expert in geo-localization.\n"
+#             "Look at the street image and guess the country.\n"
+#             "Only output the country name.\n"
+#         )
+
+#         messages = [
+#             {
+#                 "role": "user",
+#                 "content": [
+#                     {
+#                         "type": "image",
+#                         "image": image,
+#                     },
+#                     {"type": "text", "text": prompt},
+#                 ],
+#             }
+#         ]
+
+#         # Preparation for inference
+#         inputs = processor.apply_chat_template(
+#             messages,
+#             tokenize=True,
+#             add_generation_prompt=True,
+#             return_dict=True,
+#             return_tensors="pt"
+#         )
+#         inputs = inputs.to(model.device)
+
+#         # Inference: Generation of the output
+#         generated_ids = model.generate(**inputs, max_new_tokens=128)
+#         generated_ids_trimmed = [
+#             out_ids[len(in_ids) :] for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
+#         ]
+#         output_text = processor.batch_decode(
+#             generated_ids_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
+#         )
+#         return output_text
+    
+#     #--------------------------------------------------------------------------------------------------------------------------
+
+
+#     data_path = '/home/fahimul/Documents/Research/Proj_worldDataset/datasets/osv500k' #don't include the / at the end
+
+#     val_data= pd.read_csv(f'{data_path}/test.csv')
+
+#     processor, model = load_qwen_model()
+
+#     # image_path = os.path.join(data_path, val_data['gnd_image_path'].loc[0]) 
+#     # # print(image_path)
+#     # country = predict_country(image_path, processor, model)[0]
+#     # country_code = country_to_alpha2(country)
+
+#     # valid_index = val_data.index[val_data["unique_country"] == country_code].tolist()
+#     # print(country_code)
+#     # print(valid_index)
+   
+#     #--------------------------------------------------------------------------------------------------------------------------
+
+
+#     N = query_features.shape[0]
+#     M = reference_features.shape[0]
+#     topk.append(N//100)
+#     results = np.zeros([len(topk)])
+#     # for CVUSA, CVACT
+#     query_features = query_features.cpu()
+#     reference_features = reference_features.cpu()
+
+
+#     if N < 80000:
+#         query_features_norm = np.sqrt(np.sum((query_features**2).numpy(), axis=1, keepdims=True))
+#         reference_features_norm = np.sqrt(np.sum((reference_features ** 2).numpy(), axis=1, keepdims=True))
+#         similarity = np.matmul(query_features/query_features_norm, (reference_features/reference_features_norm).T)
+#         similarity = similarity.numpy()
+
+#         #----------------------------------------------------------------------
+#         for i in range(N):
+#             image_path = os.path.join(data_path, val_data['gnd_image_path'].loc[i]) 
+#             # print(image_path)
+#             country = predict_country(image_path, processor, model)[0]
+#             country_code = country_to_alpha2(country)
+
+#             valid_index = val_data.index[val_data["unique_country"] == country_code].tolist()
+
+#             ranking = (similarity[i,:]>similarity[i,i])*1.
+#             ranking = ranking[valid_index]
+
+#             for j, k in enumerate(topk):
+#                 if ranking < k:
+#                     results[j] += 1.
+#     else:
+#         print('out of range')
+
+#     results = results/ query_features.shape[0] * 100.
+#     print('CountryWise Percentage-top1:{}, top5:{}, top10:{}, top1%:{}, time:{}'.format(results[0], results[1], results[2], results[-1], time.time() - ts))
+#     return results
+    
+#     #--------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
 
 
 

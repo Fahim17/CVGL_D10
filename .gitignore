@@ -10,6 +10,9 @@ pre_comp_weights/
 preEmbed/
 rank/
 script_versions/
+temp/
+qualitative_analyisis/
+osv500k_retrieval_results/
 
 
 # Ignore files
