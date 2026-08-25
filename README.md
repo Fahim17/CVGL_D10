@@ -4,6 +4,10 @@ GeoQueryNet is a query-based cross-view fusion transformer for cross-view geoloc
 
 ## Architecture
 
+![Overview of the GeoQueryNet model](GeoQueryNet_b.png)
+
+*Overview of the GeoQueryNet architecture.*
+
 GeoQueryNet has three main components:
 
 1. **Shared vision encoder.** Ground and satellite images are processed by a shared, pretrained CLIP visual encoder, mapping both views into a common feature space. LoRA adapters in the attention layers provide parameter-efficient task adaptation while preserving the encoder's pretrained knowledge.
