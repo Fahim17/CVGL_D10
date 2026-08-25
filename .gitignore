@@ -13,7 +13,7 @@ script_versions/
 temp/
 qualitative_analyisis/
 osv500k_retrieval_results/
-
+paper/
 
 # Ignore files
 *.ipynb
