@@ -10,13 +10,13 @@ GeoQueryNet has three main components:
 2. **Cross-View Alignment Module (CVAM).** Learnable query tokens act as latent geographic anchors. Through query-driven attention, they extract and reconcile structural cues—such as roads, buildings, and vegetation—that remain useful despite the viewpoint gap and partial scene overlap.
 3. **Retrieval head.** The aligned ground and satellite embeddings are compared against the satellite gallery to rank the most likely locations.
 
-For ground and satellite features \(v_g\) and \(v_s\), the alignment process is summarized as:
+<!-- For ground and satellite features \(v_g\) and \(v_s\), the alignment process is summarized as:
 
 \[
 Q \in \mathbb{R}^{K \times d}, \qquad
 Q^{(1)} = \operatorname{CrossAttn}(Q, v_g), \qquad
 Q^{(2)} = \operatorname{CrossAttn}(Q^{(1)}, v_s),
-\]
+\] -->
 
 where \(K\) is the number of learnable queries and \(d\) is the embedding dimension. Stacked transformer layers progressively refine the cross-view representation. The framework uses the BLIP-2 Q-Former with a 768-dimensional embedding space.
 
